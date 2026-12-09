@@ -19,6 +19,7 @@ const aws_lc = b.dependency("aws_lc_zig", .{
 
 your_module.linkLibrary(aws_lc.artifact("crypto"));
 your_module.linkLibrary(aws_lc.artifact("ssl"));
+your_module.addIncludePath(aws_lc.namedLazyPath("include"))
 ```
 ### 3. For contributors
 #### 3.1. Running tests

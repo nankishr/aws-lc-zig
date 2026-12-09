@@ -1,4 +1,4 @@
-import argparse, filecmp, json, os, re, shlex, shutil, subprocess, tempfile
+import argparse, filecmp, hashlib, json, os, re, shlex, shutil, subprocess, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -21,6 +21,11 @@ TEST_LISTS = ("support",) + TEST_EXES
 SOURCE_EXTS = (".c", ".cc", ".cpp")
 ASM_EXTS = (".S", ".s", ".asm")
 COPY_RE = re.compile(r"Copying platform assembly files from (\S+) to")
+VERBOSE = False
+
+
+def vlog(msg):
+    if VERBOSE: print(msg + "\n", end="", flush=True)
 
 
 def script(path, body):
@@ -38,7 +43,10 @@ def tests_zon(t): return f".{{\n    .cxx_std = {json.dumps(t['cxx_std'])},\n" + 
 
 def write(path, text):
     if text is None: path.unlink(missing_ok=True)
-    elif not path.exists() or path.read_text() != text: path.write_text(text)
+    elif not path.exists() or path.read_text() != text:
+        path.write_text(text)
+        print(f"updated {path.name}", flush=True)
+    else: vlog(f"unchanged {path.name}")
 
 
 def configure(key, name, args, src, tmp, extra=()):
@@ -68,8 +76,11 @@ def configure(key, name, args, src, tmp, extra=()):
         if not nasm: raise ValueError("nasm not found (pass --nasm or put it in PATH)")
         cmd.append(f"-DCMAKE_ASM_NASM_COMPILER={Path(nasm).resolve()}")
 
+    vlog(f"{name}: {shlex.join(cmd)}")
+    t = time.perf_counter()
     done = subprocess.run(cmd, capture_output=True, text=True, env=env)
     text = done.stdout + done.stderr
+    vlog(f"{name}: cmake exited {done.returncode} after {time.perf_counter() - t:.1f}s")
     if done.returncode:
         log_note = ""
         if args.log_dir:
@@ -111,6 +122,7 @@ def vendor_target(key, args, src, by_name, tmp):
         else: raise ValueError(f"cannot classify {rel}")
         found[kind].add(rel.as_posix())
     if not found["crypto_c"]: raise ValueError("no crypto sources found")
+    vlog(f"{key}: classified {len(paths)} paths: " + ", ".join(f"{len(found[k])} {k}" for k in KEYS))
     return found
 
 
@@ -148,6 +160,7 @@ def vendor_tests(key, args, src, by_name, tmp, libs):
                 rel = to_rel(path, src, by_name, origins).as_posix()
                 if rel not in lib_asm: asm.add(rel)
         if not files: raise ValueError(f"no test sources found for {exe}")
+        vlog(f"{key}: {exe} has {len(files)} sources")
         sets[exe] = files
     support = sets["crypto_test"] & sets["ssl_test"]
     wanted = sets["crypto_test"] | sets["ssl_test"]
@@ -168,12 +181,14 @@ def vendor_tests(key, args, src, by_name, tmp, libs):
 
 
 def run(fn, name, key, *a):
+    t = time.perf_counter()
+    print(f"starting {key}{name}\n", end="", flush=True)
     try:
         found = fn(key, *a)
-        print(f"finished {key}{name}", flush=True)
+        print(f"finished {key}{name} ({time.perf_counter() - t:.1f}s)\n", end="", flush=True)
         return found
     except (ValueError, OSError, KeyError) as e:
-        print(f"failed {key}{name}: {e}", flush=True)
+        print(f"failed {key}{name} after {time.perf_counter() - t:.1f}s: {e}\n", end="", flush=True)
         return None
 
 
@@ -195,8 +210,13 @@ def main():
     p.add_argument("--src", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--log-dir", help="write the full cmake output of failed targets here")
+    p.add_argument("--force", action="store_true", help="ignore the up-to-date stamp")
+    p.add_argument("-v", "--verbose", action="store_true", help="print cmake commands, timings and per-target counts")
     p.add_argument("-j", "--jobs", type=int, default=0)
     args = p.parse_args()
+    global VERBOSE
+    VERBOSE = args.verbose
+    start = time.perf_counter()
     for tool in ("cmake", "ninja"):
         if not shutil.which(tool): raise SystemExit(f"{tool} not found in PATH")
 
@@ -204,11 +224,16 @@ def main():
     src = Path(args.src).resolve()
     gen = Path(args.out).resolve()
     gen.mkdir(parents=True, exist_ok=True)
+    stamp = gen / ".stamp"
+    sig = hashlib.sha256((str(src) + Path(__file__).read_text()).encode()).hexdigest()
+    if not args.force and (gen / "generic.zon").exists() and stamp.exists() and stamp.read_text() == sig:
+        raise SystemExit("vendor: up to date (use --force to regenerate)")
     by_name = {}
     for f in (src / "generated-src").rglob("*"):
         if f.is_file(): by_name.setdefault(f.name, []).append(f)
 
     jobs = args.jobs or min(len(keys), os.cpu_count() or 1)
+    print(f"vendoring {len(keys)} targets with {jobs} jobs from {src} into {gen}", flush=True)
     with tempfile.TemporaryDirectory() as tmp, ThreadPoolExecutor(max_workers=jobs) as pool:
         results = batch(pool, vendor_target, "", keys, args, src, by_name, tmp)
         tests = batch(pool, vendor_tests, " tests", [k for k in keys if results[k]], args, src, by_name, tmp, results)
@@ -254,6 +279,8 @@ def main():
                 clean = False
         write(dest, zon_list(found["asm"]))
         print(f"{key}: {len(found['asm'])} test asm")
+    if clean: stamp.write_text(sig)
+    print(f"done in {time.perf_counter() - start:.1f}s ({'clean' if clean else 'with problems'})", flush=True)
     raise SystemExit(0 if clean else 1)
 
 

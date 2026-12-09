@@ -86,7 +86,6 @@
         "crypto/hmac_extra/hmac_test.cc",
         "crypto/hpke/hpke_test.cc",
         "crypto/hrss/hrss_test.cc",
-        "crypto/impl_dispatch_test.cc",
         "crypto/keccak/keccak256_test.cc",
         "crypto/lhash/lhash_test.cc",
         "crypto/obj/obj_test.cc",

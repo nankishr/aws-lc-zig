@@ -60,6 +60,7 @@
         "crypto/cipher_extra/e_aes_cbc_hmac_sha256.c",
         "crypto/cipher_extra/e_aesctrhmac.c",
         "crypto/cipher_extra/e_aesgcmsiv.c",
+        "crypto/cipher_extra/e_chacha20.c",
         "crypto/cipher_extra/e_chacha20poly1305.c",
         "crypto/cipher_extra/e_des.c",
         "crypto/cipher_extra/e_null.c",

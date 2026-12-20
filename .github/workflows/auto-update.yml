@@ -55,7 +55,7 @@ jobs:
 
       - name: build
         run: |
-          for t in x86_64-linux-gnu aarch64-linux-gnu x86_64-windows-gnu aarch64-macos; do
+          for t in x86_64-linux-gnu aarch64-linux-gnu x86_64-windows-gnu; do
             zig build -Dtarget=$t -Doptimize=ReleaseSafe --prefix "$RUNNER_TEMP/out-$t"
           done
 

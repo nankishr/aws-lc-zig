@@ -17,6 +17,10 @@
     "generated-src/win-aarch64/crypto/fipsmodule/sha256-armv8.S",
     "generated-src/win-aarch64/crypto/fipsmodule/sha512-armv8.S",
     "generated-src/win-aarch64/crypto/fipsmodule/vpaes-armv8.S",
+    "third_party/s2n-bignum/s2n-bignum-imported/arm/aes_gcm/aes128_gcm_dec.S",
+    "third_party/s2n-bignum/s2n-bignum-imported/arm/aes_gcm/aes128_gcm_enc.S",
+    "third_party/s2n-bignum/s2n-bignum-imported/arm/aes_gcm/aes256_gcm_dec.S",
+    "third_party/s2n-bignum/s2n-bignum-imported/arm/aes_gcm/aes256_gcm_enc.S",
     "third_party/s2n-bignum/s2n-bignum-to-be-imported/arm/aes/aes-xts-dec.S",
     "third_party/s2n-bignum/s2n-bignum-to-be-imported/arm/aes/aes-xts-enc.S",
 }

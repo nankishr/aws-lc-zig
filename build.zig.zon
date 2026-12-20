@@ -5,17 +5,13 @@
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .@"aws-lc" = .{
-            .url = "https://github.com/aws/aws-lc/archive/refs/tags/v5.16.0.tar.gz",
-            .hash = "N-V-__8AANqXGxNgMA5emDf974U7mO7Ezj3PcgNIR8jCdk1-",
+            .url = "https://github.com/aws/aws-lc/archive/refs/tags/v5.18.0.tar.gz",
+            .hash = "N-V-__8AAMa2HRNiZFDDCupZatGtKKLGkFKG3BjSXMAV1LE5",
         },
         .nasm = .{
             .url = "git+https://github.com/allyourcodebase/nasm#f11aa6ed5a7eb339259b3439b3e47d58dba998cc",
             .hash = "nasm-3.0.1-B_NnpSJUAABp8P_x6B1dPmYEcBVlfF06ZpyWcCvl461C",
         },
     },
-    .paths = .{
-        "build.zig",
-        "build.zig.zon",
-        "generated"
-    },
+    .paths = .{ "build.zig", "build.zig.zon", "generated" },
 }

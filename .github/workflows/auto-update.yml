@@ -1,0 +1,76 @@
+name: update aws-lc
+
+on:
+  schedule:
+    - cron: "42 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update-aws-lc
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      new: ${{ steps.ver.outputs.new }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh api repos/aws/aws-lc/releases/latest --jq .tag_name)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: check
+    if: needs.check.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TAG: ${{ needs.check.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: mlugg/setup-zig@v2
+
+      - name: bump aws-lc
+        run: zig fetch --save=aws-lc "https://github.com/aws/aws-lc/archive/refs/tags/$TAG.tar.gz"
+
+      - name: regenerate sources
+        run: zig build vendor
+
+      - name: update readme
+        run: sed -i -E "s#($GITHUB_REPOSITORY/archive/refs/tags/)v[0-9]+\.[0-9]+\.[0-9]+#\1$TAG#" README.md
+
+      - name: build
+        run: |
+          for t in x86_64-linux-gnu aarch64-linux-gnu x86_64-windows-gnu aarch64-macos; do
+            zig build -Dtarget=$t -Doptimize=ReleaseSafe --prefix "$RUNNER_TEMP/out-$t"
+          done
+
+      - name: test
+        run: zig build test
+
+      - name: commit and release
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add build.zig.zon README.md generated
+          git diff --cached --quiet || git commit -m "update aws-lc to $TAG"
+          git push origin "HEAD:$GITHUB_REF_NAME"
+          gh release create "$TAG" \
+            --target "$(git rev-parse HEAD)" \
+            --title "$TAG" \
+            --notes "aws-lc $TAG: https://github.com/aws/aws-lc/releases/tag/$TAG" \
+            --latest

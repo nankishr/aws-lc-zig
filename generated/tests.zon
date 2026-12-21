@@ -82,6 +82,7 @@
         "crypto/fipsmodule/service_indicator/service_indicator_test.cc",
         "crypto/fipsmodule/sha/sha3_test.cc",
         "crypto/fipsmodule/sha/sha_test.cc",
+        "crypto/fipsmodule/slh_dsa/slh_dsa_test.cc",
         "crypto/fipsmodule/sshkdf/sshkdf_test.cc",
         "crypto/hmac_extra/hmac_test.cc",
         "crypto/hpke/hpke_test.cc",

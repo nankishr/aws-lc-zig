@@ -5,8 +5,8 @@
     .minimum_zig_version = "0.17.1",
     .dependencies = .{
         .@"aws-lc" = .{
-            .url = "https://github.com/aws/aws-lc/archive/refs/tags/v5.18.0.tar.gz",
-            .hash = "N-V-__8AAMa2HRNiZFDDCupZatGtKKLGkFKG3BjSXMAV1LE5",
+            .url = "https://github.com/aws/aws-lc/archive/refs/tags/v5.19.0.tar.gz",
+            .hash = "N-V-__8AADXqdBPFjdcfTbjPqRsaqv6w9kMBQB_LiZSWPqkM",
         },
         .nasm = .{
             .url = "git+https://github.com/allyourcodebase/nasm#f11aa6ed5a7eb339259b3439b3e47d58dba998cc",

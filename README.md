@@ -4,7 +4,7 @@ This repository packages [aws-lc](https://github.com/aws/aws-lc/) to be used out
 
 ### 1. Installation
 ```sh
-zig fetch --save https://github.com/nankishr/aws-lc-zig/archive/refs/tags/v5.18.0.tar.gz
+zig fetch --save https://github.com/nankishr/aws-lc-zig/archive/refs/tags/v5.19.0.tar.gz
 ```
 ### 2. Usage
 ```zig
